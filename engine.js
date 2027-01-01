@@ -63,6 +63,13 @@
   // Flags and hearts often precede a name. Check the first character of each whole emoji.
   const FLAG_OR_HEART = /^[\p{Regional_Indicator}🏳🏴🏁🚩🎌❤♥❣💕💞💓💗💖💘💝💟💔🩷🧡💛💚💙🩵💜🤎🖤🩶🤍]/u;
 
+  // A capital may continue a title ("the U.S. President") or start a new sentence.
+  function continuesTitle(current, piece) {
+    if (/\b(?:Inc|Ltd|Corp|Co)\.$/.test(current)) return /^(?:Chief|CEO|Chair|Director)\b/.test(piece);
+    if (!/(?:^(?:The )?|\b(?:met|joined|called|asked|invited) the )(?:[A-Z]\.){2,}$/.test(current)) return false;
+    return /^(?:President|Senate|Government|House|Secretary|Navy|Supreme Court|Parliament|Department)\b/.test(piece);
+  }
+
   function splitSentences(text) {
     const sentences = [];
     if (emojiRun) {
@@ -75,7 +82,7 @@
       let current = '';
       // A sentence ends at . ! ? or … followed by a space, so 3.5 and example.com stay whole.
       for (const piece of line.split(/(?<=[.!?…]["”’')\]]*)\s+/)) {
-        const carriesOn = TITLE.test(current) ||
+        const carriesOn = TITLE.test(current) || continuesTitle(current, piece) ||
           (/…["”’')\]]*$/.test(current) && /^\p{Ll}/u.test(piece)) ||
           (ABBREVIATION.test(current) && /^[a-z\d]/.test(piece)) ||
           (CLOCK.test(current) && DAY.test(piece)) ||
