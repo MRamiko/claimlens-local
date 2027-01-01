@@ -4,6 +4,41 @@ const { compareTexts, extractClaims, notEnglish, findMatches, findFlags, splitSe
 
 const claimWith = (...relationships) => ({ text: 'x', flags: [], evidence: relationships.map(relationship => ({ title: 't', relationship })) });
 
+test('keeps titles and institutions with their abbreviations', () => {
+  for (const text of [
+    'He met the U.S. President.',
+    'The U.S. Senate passed the bill.',
+    'The U.K. Government cut 500 jobs.',
+    'The firm Acme Inc. Chief John Smith resigned.',
+    'The U.S. House voted today.',
+    'The U.N. Secretary General arrived.',
+    'She joined the U.S. Navy.',
+    'The U.S. Supreme Court heard the appeal.',
+    'The U.K. Parliament met yesterday.',
+    'The U.S. Department of Labor issued a report.'
+  ]) {
+    assert.deepEqual(splitSentences(text), [text]);
+    assert.deepEqual(extractClaims(text).claims.map(claim => claim.text), [text.slice(0, -1)]);
+  }
+});
+
+test('a capital after an abbreviation can still start a sentence', () => {
+  for (const [first, next] of [
+    ['She moved to the U.S.', 'People were surprised.'],
+    ['The shop closes at 5 p.m.', 'Nobody came to the sale.'],
+    ['They left the U.K.', 'London was quiet.'],
+    ['We flew to the U.S.', 'President Jones stayed home.'],
+    ['They live in the U.S.', 'Government spending rose.'],
+    ['She called Acme Inc.', 'Nobody answered.'],
+    ['He joined the U.N.', 'His family moved.'],
+    ['She visited the U.S.', 'Monday was sunny.'],
+    ['The vote ended at 9 a.m.', 'Senate leaders left.'],
+    ['We sold the firm to Elm Ltd.', 'It closed soon after.']
+  ]) {
+    assert.deepEqual(splitSentences(first + ' ' + next), [first, next]);
+  }
+});
+
 test('splits sentences but keeps decimals, web addresses and quotes whole', () => {
   assert.deepEqual(splitSentences('It rose 3.5 percent. See example.com for more!'), ['It rose 3.5 percent.', 'See example.com for more!']);
   assert.deepEqual(splitSentences('He said "prices will rise." People were surprised.'), ['He said "prices will rise."', 'People were surprised.']);
