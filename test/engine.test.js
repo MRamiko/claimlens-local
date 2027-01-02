@@ -22,6 +22,59 @@ test('keeps titles and institutions with their abbreviations', () => {
   }
 });
 
+test('the words before "the U.S." decide whether an institution belongs to it', () => {
+  for (const text of [
+    'Yesterday the U.S. Senate passed the bill.',
+    'He criticized the U.S. Government over the plan.',
+    'In 2020 the U.K. Parliament met.',
+    'Yesterday, the U.S. Senate passed the bill.',
+    'On Monday morning the U.S. House cut the budget.',
+    'On March 3, 2021 the U.S. House cut the budget.',
+    'In the 1990s the U.S. Navy closed ten bases.',
+    'In late 2020 the U.K. Government closed schools.',
+    'Last week the U.S. Supreme Court heard the case.',
+    'Two years ago the U.K. Government sold the land.',
+    'After long talks, the U.S. Senate agreed.',
+    'She said the U.S. Government owes them money.',
+    'Prices fell because the U.K. Government cut the tax.',
+    'The case was heard by the U.S. Supreme Court behind closed doors.',
+    'Farmers lobbied the U.S. Government for years.',
+    'The group sued the U.S. Department of Labor over unpaid wages.',
+    'He lied to the U.S. Senate.',
+    'She spoke to the U.K. Parliament, then went home.',
+    'She works for the U.S. Department of Labor.',
+    'She gave a speech in the U.S. Senate on Monday.',
+    'He was elected to the U.S. House in 2020.',
+    'She ran against the U.S. President twice.',
+    'He wrote to the U.S. Department of Labor about it two years ago.'
+  ]) {
+    assert.deepEqual(splitSentences(text), [text]);
+    assert.deepEqual(extractClaims(text).claims.map(claim => claim.text), [text.slice(0, -1)]);
+    assert.deepEqual(splitSentences(`“${text}” Nobody answered.`), [`“${text}”`, 'Nobody answered.']);
+  }
+  for (const [first, next] of [
+    ['We flew to the U.S.', 'President Jones stayed home.'],
+    ['They live in the U.S.', 'Government spending rose.'],
+    ['She visited the U.S.', 'President Jones was away.'],
+    ['They left the U.K.', 'Parliament was closed.'],
+    ['Yesterday we flew to the U.S.', 'President Jones stayed home.'],
+    ['In 2020 they moved to the U.K.', 'Government rules had changed.'],
+    ['Last week she returned from the U.S.', 'House prices had doubled.'],
+    ['He grew up in Canada and the U.S.', 'House prices were low then.'],
+    ['After the war, he came to the U.S.', 'Navy jobs were easy to find.'],
+    ['When he was ten, they left the U.S.', 'President Jones had just won.'],
+    ['The storm crossed the U.S.', 'House repairs will take months.'],
+    ['They drove across the U.S.', 'Department stores were closed.'],
+    ['He said nothing about the U.S.', 'Government spending rose anyway.'],
+    ['He moved to the U.S.', 'Doctors there earn more money.'],
+    ['He moved to the U.S.', 'House prices in 2020 were low.'],
+    ['They live in the U.K.', 'Parliament on Monday voted to leave.'],
+    ['He asked in the U.S.', 'Senate leaders agreed.']
+  ]) {
+    assert.deepEqual(splitSentences(first + ' ' + next), [first, next]);
+  }
+});
+
 test('a capital after an abbreviation can still start a sentence', () => {
   for (const [first, next] of [
     ['She moved to the U.S.', 'People were surprised.'],

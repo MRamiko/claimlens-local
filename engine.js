@@ -47,6 +47,7 @@
   // After a time such as "5 p.m.", a weekday or a date belongs to the same sentence.
   const CLOCK = /\b[ap]\.m\.$/i;
   const DAY = /^(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?\b|(?:January|February|March|April|May|June|July|August|September|October|November|December) \d|(?:Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec)\.$)/;
+  const MONTH = '(?:January|February|March|April|May|June|July|August|September|October|November|December)';
   // Keep initials at the start or after a name with the capitalized word that follows.
   const NAME_INITIAL = /(?:^|(?:\p{Lu}[\p{L}'’-]+|\p{Lu}\.)\s)\p{Lu}\.$/u;
 
@@ -63,11 +64,40 @@
   // Flags and hearts often precede a name. Check the first character of each whole emoji.
   const FLAG_OR_HEART = /^[\p{Regional_Indicator}🏳🏴🏁🚩🎌❤♥❣💕💞💓💗💖💘💝💟💔🩷🧡💛💚💙🩵💜🤎🖤🩶🤍]/u;
 
+  const TITLES = '(?:President|Senate|Government|House|Secretary|Navy|Supreme Court|Parliament|Department)';
+  const INSTITUTION = new RegExp(String.raw`^${TITLES}\b`);
+  // A time, such as "yesterday", "in late 2020", "last week", "on March 3, 2021" or "two years ago".
+  const TIME_PHRASE = String.raw`(?:yesterday|today|tomorrow|tonight` +
+    String.raw`|(?:in|by|since|during|until) (?:(?:early|mid|late)[ -])?(?:the )?(?:${MONTH} )?\d{4}s?|(?:in|by|since|during|until|last|this|next) ${MONTH}` +
+    String.raw`|(?:on |last |this |next )(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|${MONTH} \d{1,2})(?: morning| afternoon| evening| night|, \d{4})?` +
+    String.raw`|(?:last|this|next|every) (?:week|weekend|month|year|spring|summer|autumn|fall|winter|night|morning)` +
+    String.raw`|(?:an?|\d+|one|two|three|four|five|six|seven|eight|nine|ten|several|some|many) (?:hour|day|week|month|year|decade)s? (?:ago|later))`;
+  // "Senate.", "House in 2020." and "Department of Labor about it," have no verb, so they are not sentences.
+  const INSTITUTION_ONLY = new RegExp(String.raw`^${TITLES}(?: of (?:the )?\p{Lu}\p{L}+)?` +
+    String.raw`(?: ${TIME_PHRASE}| (?:about|for|with|against|on|before) (?:it|this|that|him|her|them)| again| twice)*["”’)\]]*[.,;:!?]`, 'iu');
+  // What can stand before "the U.S. Senate" in one sentence. Each is tested on the words before "the".
+  const BEFORE_INSTITUTION = [
+    // Only a time so far. "Yesterday the U.S." is not a sentence.
+    new RegExp(String.raw`^(?:${TIME_PHRASE}|now|then|later|recently|meanwhile|however|instead|again|once|finally),?$`, 'i'),
+    // An opening part that ends with a comma, such as "After long talks,".
+    /^(?:After|Although|As|At|Because|Before|By|Despite|During|For|If|In|On|Since|Under|Unless|Until|When|While|With|Without) [^,]*,$/,
+    // A word that starts a new statement, in which the institution acts.
+    /\b(?:that|whether|because|if|when|while|although|though|unless|after|before|sa(?:id|ys?)|claim(?:ed|s)?|believes?|hop(?:ed|es?)|sure|by)$/,
+    // A verb that is more often done to an institution than to a country. "Visited" and "left" are not here.
+    /\b(?:met|meet(?:s|ing)?|told|tell(?:s|ing)?|lobb(?:y|ied|ies|ying)|(?:accus|advis|critici[sz]|invit|prais|su|urg)(?:e|ed|es|ing)|(?:ask|brief|call|elect|join|petition|thank|warn)(?:ed|s|ing)?)$/
+  ];
+
   // A capital may continue a title ("the U.S. President") or start a new sentence.
   function continuesTitle(current, piece) {
     if (/\b(?:Inc|Ltd|Corp|Co)\.$/.test(current)) return /^(?:Chief|CEO|Chair|Director)\b/.test(piece);
-    if (!/(?:^(?:The )?|\b(?:met|joined|called|asked|invited) the )(?:[A-Z]\.){2,}$/.test(current)) return false;
-    return /^(?:President|Senate|Government|House|Secretary|Navy|Supreme Court|Parliament|Department)\b/.test(piece);
+    if (!INSTITUTION.test(piece)) return false;
+    const country = /(?:^|\s)(?:[A-Z]\.){2,}$/.exec(current);
+    if (!country) return false;
+    if (INSTITUTION_ONLY.test(piece)) return true;
+    const before = current.slice(0, country.index).replace(/^[\s"“‘'(\[•*-]+/, '');
+    if (/^(?:The)?$/.test(before)) return true;
+    const the = before.search(/ the$/);
+    return the > 0 && BEFORE_INSTITUTION.some(pattern => pattern.test(before.slice(0, the)));
   }
 
   function splitSentences(text) {
